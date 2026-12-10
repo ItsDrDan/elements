@@ -245,6 +245,7 @@ html.dd-embedded{scroll-padding-top:8px}
 <!-- Canvas: grow the iframe to fit the game (no inner scrollbar). Idea: Rob Gilley -->
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/party.v1.js" defer></script>
+<script src="https://itsdrdan.github.io/games/brand/methods.v1.js" defer></script><!-- "How we solve it in class" cards (ddMethod) -->
 <script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head>
 <body><canvas id="celebrationCanvas" aria-hidden="true" hidden></canvas><div class="toasts" id="toasts" aria-live="polite"></div>
@@ -1024,13 +1025,13 @@ function grade(ok, slip, note) {
     let xp = 10; if (first) xp += 5; if (!state.helped) xp += 5;
     if (first) { P.streak++; P.best = Math.max(P.best, P.streak); xp += 2 * Math.min(P.streak, 5); if ((q.topic === 'n2s' || q.topic === 'latin') && q.el.symbol.length === 2) P.caps = (P.caps || 0) + 1; }
     P.xp += xp; P.correct++;
-    setFeedback('good', `<b>${pick(['Correct!', 'Nice work!', 'You got it!', 'Exactly right!', 'Great job!'])}</b> <span class="xp-pop">+${xp} XP</span>${note ? ' ' + note : ''}<div class="sol">${q.solution}</div>`);
+    setFeedback('good', `<b>${pick(['Correct!', 'Nice work!', 'You got it!', 'Exactly right!', 'Great job!'])}</b> <span class="xp-pop">+${xp} XP</span>${note ? ' ' + note : ''}<div class="sol">${q.solution}</div>${methodCard(q)}`);
     finishQuestion();
   } else {
     if (first) P.streak = 0;
     const tag = slip && SLIP_LABEL[slip] ? `<span class="slip">${SLIP_LABEL[slip]}</span>` : '';
     let msg = `${tag}<b>Not quite.</b> ${note || 'Check and try again.'}`;
-    if (state.quiz) { msg += `<div class="sol">Answer: <b>${q.answer}</b>. ${q.solution}</div>`; state.done = true; finishQuestion(); }
+    if (state.quiz) { msg += `<div class="sol">Answer: <b>${q.answer}</b>. ${q.solution}</div>${methodCard(q)}`; state.done = true; finishQuestion(); }
     else if (state.tries >= 2) { msg += '<br>Stuck? Try <b>Step by step</b> or <b>Show answer</b>.'; $('solBtn').classList.add('pulse'); }
     setFeedback('bad', msg);
   }
@@ -1058,9 +1059,14 @@ function showSolution() {
   if (!state.done) {
     if (!state.logged) { ddLog(false, 'gave-up'); P.tried++; bumpTopic(q.topic, false); bumpMissed(q, false); P.streak = 0; if (state.quiz) state.quiz.results.push({ topic: q.topic, tag: q.tag, ok: false, el: q.el ? q.el.symbol : '', slip: 'gave-up' }); }
     state.done = true; state.helped = true; save(); renderStats();
-    setFeedback('info', `<b>Answer: ${q.answer}</b><div class="sol">${q.solution}${q.el && ELEMENT_TOPICS.has(q.topic) ? ' This element was added to your review list.' : ''}</div>`); finishQuestion();
+    setFeedback('info', `<b>Answer: ${q.answer}</b><div class="sol">${q.solution}${q.el && ELEMENT_TOPICS.has(q.topic) ? ' This element was added to your review list.' : ''}</div>${methodCard(q)}`); finishQuestion();
   }
 }
+/* "How we solve it in class" card (shared games/brand/methods.v1.js), picked from the question's topic. Shown only with the answer. */
+const METHOD_OF = { n2s: 'atom.symbols', s2n: 'atom.symbols', latin: 'atom.symbols', latinback: 'atom.symbols', latinorigin: 'atom.symbols', family: 'atom.families', mtype: 'atom.metalType', gp: 'atom.groupPeriod', ions: 'atom.ions' };
+const LOCATE_METHOD = { Metalloids: 'atom.metalType', 'Find by name': 'atom.symbols', 'Group + period': 'atom.groupPeriod' };
+function methodId(q) { if (!q) return ''; if (q.topic === 'locate') return LOCATE_METHOD[q.tag] || 'atom.families'; return METHOD_OF[q.topic] || ''; }
+function methodCard(q) { const id = methodId(q); return id && window.ddMethod ? ddMethod.html(id) : ''; }
 const coarse = () => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } };
 function scrollToQuestion() {
   const el = $('play');
@@ -1230,7 +1236,7 @@ function init() {
     ['#cats', '<b>Practice</b>: tap one or more tiles. Mix them for mixed practice.'],
     ['#skillCard', '<b>Test yourself</b> when you are ready: <b>Skill Check Prep</b> is 10 mixed questions, then a study plan.'],
     ['#emptyBox', 'Your question shows up here once you pick a tile above.'],
-    ['#play .actions', 'Stuck? Tap <b>Hint</b>, <b>Step by step</b> or <b>Show answer</b>. Capital letters count: Co is cobalt, CO is carbon monoxide. After you check, <b>Next question →</b> shows up right under the explanation.'],
+    ['#play .actions', 'Stuck? Tap <b>Hint</b>, <b>Step by step</b> or <b>Show answer</b>. Capital letters count: Co is cobalt, CO is carbon monoxide. Under the answer, <b>📋 How we solve it in class</b> lists the steps the way Dr. Dan does them in class. After you check, <b>Next question →</b> shows up right under the explanation.'],
     ['#skipBtn', 'Want a different question? Tap <b>Skip ↻</b>.'],
     ['#progressSec', 'Your XP and achievements. Missed elements go on a review list and come back more often. Saved on this device.']
   ].filter(([q]) => { const e = document.querySelector(q); return e && e.getClientRects().length; }) });
